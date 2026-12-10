@@ -1,0 +1,39 @@
+# Daily sync: scrape the website and generate new proposals. NOT LIVE.
+# It never writes to the CRM: approvals happen in the review app.
+#
+# To turn on: uncomment the schedule block and add the repo secret CRM_API_TOKEN.
+# state.db is carried between runs with actions/cache so decided proposals are
+# never re-proposed. In production this would be a shared database instead
+# (the reviewer app and the job must see the same state).
+name: daily-bellhaven-sync
+
+on:
+  workflow_dispatch:          # manual run only for now
+  # schedule:
+  #   - cron: "0 13 * * *"    # 13:00 UTC = 5-6 AM Pacific, every day
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Restore state
+        uses: actions/cache@v4
+        with:
+          path: state.db
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+      - name: Scrape website
+        run: python scrape.py
+      - name: Match and queue proposals
+        env:
+          CRM_API_TOKEN: ${{ secrets.CRM_API_TOKEN }}
+        run: python match.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proposals
+          path: proposals.json

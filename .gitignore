@@ -1,0 +1,19 @@
+# secrets
+.env
+
+# local demo helper (not part of the submission)
+reset_demo.py
+
+# local run state and outputs
+state.db
+*.db
+locations.json
+crm_snapshot.json
+proposals.json
+logs/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
